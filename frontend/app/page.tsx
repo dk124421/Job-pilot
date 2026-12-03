@@ -1,8 +1,9 @@
 "use client";
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useAuth } from "@/app/lib/auth-context";
-import { Sparkles, ArrowRight, Target, Brain, Shield, BarChart3 } from "lucide-react";
+import { ArrowRight, Target, Brain, Shield, BarChart3 } from "lucide-react";
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -11,12 +12,17 @@ export default function LandingPage() {
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
       <nav className="flex items-center justify-between px-6 lg:px-12 py-4 border-b border-white/[0.06]">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center">
-            <Sparkles className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-lg font-bold text-white">JobPilot AI</span>
-        </div>
+        <Link href="/" className="flex items-center gap-2.5">
+          <Image
+            src="/jobpilot-icon.svg"
+            alt="JobPilot AI Logo"
+            width={36}
+            height={40}
+            className="w-9 h-10 object-contain"
+            priority
+          />
+          <span className="text-lg font-bold text-white tracking-tight">JobPilot AI</span>
+        </Link>
         <div className="flex items-center gap-3">
           {user ? (
             <Link href="/dashboard" className="btn-primary flex items-center gap-2">

@@ -44,11 +44,14 @@ async function apiFetch<T>(
   });
 
   if (res.status === 401) {
-    clearTokens();
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
+    const isAuthAttempt = endpoint === "/auth/login" || endpoint === "/auth/register";
+    if (!isAuthAttempt) {
+      clearTokens();
+      if (typeof window !== "undefined") {
+        window.location.replace("/login");
+      }
+      throw new Error("Unauthorized");
     }
-    throw new Error("Unauthorized");
   }
 
   if (!res.ok) {
@@ -80,7 +83,7 @@ async function apiUpload<T>(endpoint: string, formData: FormData): Promise<T> {
 
   if (res.status === 401) {
     clearTokens();
-    if (typeof window !== "undefined") window.location.href = "/login";
+    if (typeof window !== "undefined") window.location.replace("/login");
     throw new Error("Unauthorized");
   }
 

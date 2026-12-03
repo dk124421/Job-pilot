@@ -1,5 +1,5 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { auth as authApi, clearTokens, isLoggedIn } from "@/app/lib/api";
 
 interface User {
@@ -22,11 +22,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function isProtectedPath(pathname: string): boolean {
+  return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+}
+
+function isAuthPath(pathname: string): boolean {
+  return pathname === "/login" || pathname === "/register";
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     if (!isLoggedIn()) {
       setUser(null);
       setLoading(false);
@@ -41,11 +49,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     refreshUser();
-  }, []);
+  }, [refreshUser]);
+
+  // Keep auth state synchronized across browser Back/Forward cache (bfcache) and tabs
+  useEffect(() => {
+    const syncAuthOnNavigation = () => {
+      const hasToken = isLoggedIn();
+      const pathname = window.location.pathname;
+
+      if (!hasToken) {
+        setUser(null);
+        setLoading(false);
+        if (isProtectedPath(pathname)) {
+          window.location.replace("/login");
+        }
+        return;
+      }
+
+      if (isAuthPath(pathname)) {
+        window.location.replace("/dashboard");
+        return;
+      }
+
+      refreshUser();
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted || !isLoggedIn()) {
+        syncAuthOnNavigation();
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "jp_access_token" || event.key === null) {
+        syncAuthOnNavigation();
+      }
+    };
+
+    window.addEventListener("pageshow", handlePageShow);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [refreshUser]);
 
   const login = async (email: string, password: string) => {
     await authApi.login({ email, password });
@@ -61,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     clearTokens();
     setUser(null);
-    window.location.href = "/login";
+    window.location.replace("/login");
   };
 
   return (

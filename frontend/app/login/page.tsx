@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -7,7 +7,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { Eye, EyeOff, ArrowRight } from "lucide-react";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,19 +16,38 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace("/dashboard");
+    }
+  }, [authLoading, user, router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
       await login(email, password);
-      router.push("/dashboard");
+      router.replace("/dashboard");
     } catch (err: any) {
       setError(err.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
+
+  if (authLoading || user) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-body)] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3">
+          <Image src="/jobpilot-icon.svg" alt="JobPilot Logo" width={40} height={44} className="w-10 h-11 object-contain animate-pulse" />
+          <p className="text-sm text-[var(--text-secondary)]">
+            {user ? "Redirecting to dashboard..." : "Checking session..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg-body)]">
@@ -40,7 +59,7 @@ export default function LoginPage() {
 
         <div className="relative z-10 max-w-lg mx-auto w-full">
           <div className="flex items-center gap-3 mb-16">
-            <Image src="/jobpilot-logo.svg" alt="JobPilot Logo" width={140} height={40} className="w-36 h-auto object-contain" />
+            <Image src="/jobpilot-logo.svg" alt="JobPilot Logo" width={140} height={49} className="w-36 h-auto object-contain" priority />
           </div>
 
           <h1 className="text-5xl lg:text-7xl font-extrabold text-white tracking-tight leading-[1.1] mb-6">

@@ -9,6 +9,9 @@ const dmSerif = DM_Serif_Display({ weight: "400", subsets: ["latin"], variable: 
 export const metadata: Metadata = {
   title: "JobPilot AI",
   description: "Your AI-powered career assistant",
+  icons: {
+    icon: "/jobpilot-icon.svg",
+  },
 };
 
 export default function RootLayout({

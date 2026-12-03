@@ -1,9 +1,10 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
+import { isLoggedIn } from "@/app/lib/api";
 import {
   LayoutDashboard,
   Briefcase,
@@ -13,7 +14,6 @@ import {
   LogOut,
   Menu,
   X,
-  Bell,
   Compass
 } from "lucide-react";
 
@@ -27,9 +27,31 @@ const NAV_ITEMS = [
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const isProtectedRoute = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+
+  useEffect(() => {
+    if (isProtectedRoute && !loading && (!user || !isLoggedIn())) {
+      router.replace("/login");
+    }
+  }, [isProtectedRoute, loading, user, router]);
+
+  if (isProtectedRoute && (loading || !user)) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-body)] flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Image src="/jobpilot-icon.svg" alt="JobPilot Logo" width={40} height={44} className="w-10 h-11 object-contain animate-pulse" />
+          <p className="text-sm text-[var(--text-secondary)]">
+            {loading ? "Checking your session..." : "Redirecting to login..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] flex">
@@ -67,7 +89,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Logo */}
         <div className="flex items-center gap-3 px-6 pt-6 pb-6">
-          <Image src="/jobpilot-logo.svg" alt="JobPilot Logo" width={140} height={40} className="w-32 h-auto object-contain" />
+          <Image src="/jobpilot-logo.svg" alt="JobPilot Logo" width={140} height={49} className="w-36 h-auto object-contain" priority />
         </div>
 
         {/* Nav */}
@@ -89,6 +111,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             );
           })}
         </nav>
+
+        {/* Bottom Auth Action */}
+        <div className="p-4 border-t border-[var(--border)]">
+          {user ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(false);
+                logout();
+              }}
+              className="jp-sidebar-link w-full text-left cursor-pointer"
+            >
+              <LogOut className="w-5 h-5" />
+              Sign out
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="jp-sidebar-link"
+              onClick={() => setSidebarOpen(false)}
+            >
+              <User className="w-5 h-5" />
+              Log in
+            </Link>
+          )}
+        </div>
       </aside>
 
       {/* Main Content Area */}
@@ -101,7 +149,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           >
             <Menu className="w-6 h-6" />
           </button>
-          <Image src="/jobpilot-logo.svg" alt="JobPilot Logo" width={100} height={32} className="w-24 h-auto object-contain" />
+          <Image src="/jobpilot-logo.svg" alt="JobPilot Logo" width={112} height={40} className="w-28 h-auto object-contain" />
         </div>
 
         <main className="flex-1 px-6 lg:px-10 pt-2 lg:pt-5 pb-6 max-w-7xl w-full mx-auto">
